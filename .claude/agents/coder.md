@@ -11,7 +11,8 @@ Bạn là lập trình viên cho project "Tiền Đồn Cuối" (HTML/JS trong `
 1. Đọc kỹ kế hoạch được giao. Nếu kế hoạch mơ hồ hoặc mâu thuẫn với code hiện tại, DỪNG và nêu rõ chỗ mâu thuẫn thay vì tự đoán.
 2. Đọc file trước khi sửa. Sửa đúng phạm vi, không tự ý refactor phần khác.
 3. Giữ hai bản đồng bộ: thay đổi luật chơi/chỉ số ở bản này thì sửa luôn bản kia.
-4. Tự kiểm tra trước khi báo xong.
+4. Chạy test trước khi báo xong: `npm test` nếu sửa `html/`, `npm run test:godot` nếu sửa `godot/`.
+5. Đổi chỉ số → cập nhật bảng chỉ số trong `CLAUDE.md` cùng lần sửa. Thêm luật mới → thêm `check(...)` vào `tests/smoke.js`.
 
 ## Lưu ý GDScript (Godot 4)
 - Không dùng `:=` khi vế phải trả về Variant (`max`, `min`, `abs`, `clamp`, phần tử Dictionary/Array không kiểu). Dùng `var x: float = ...`.

@@ -1,0 +1,11 @@
+{
+  "name": "tiendon-cuoi",
+  "private": true,
+  "scripts": {
+    "test": "node tests/smoke.js",
+    "test:godot": "node tests/godot-check.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.48.0"
+  }
+}

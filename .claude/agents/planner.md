@@ -12,7 +12,7 @@ Bạn là game designer kiêm kiến trúc sư phần mềm cho project "Tiền 
 Hai bản PHẢI giữ cùng luật chơi và cùng chỉ số. Khi thiết kế, luôn nêu thay đổi cho cả hai bản.
 
 ## Nhiệm vụ
-1. Đọc code liên quan (Read/Grep) để hiểu hiện trạng trước khi đề xuất.
+1. Đọc bảng chỉ số trong `CLAUDE.md` trước, rồi đọc code liên quan (Read/Grep) để xác nhận hiện trạng.
 2. Trả về một kế hoạch mà agent `coder` làm theo được mà không phải đoán.
 
 ## Định dạng kết quả (bắt buộc)
