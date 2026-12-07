@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiền Đồn Cuối</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: căng thẳng, ấm áp quanh đống lửa giữa đêm tận thế
+   IDEA: một bàn cờ tiền đồn nhìn từ trên xuống, như sa bàn chỉ huy
+   PICTURE: bản đồ pixel art 24x16 ô chiếm phần lớn màn hình
+   COLOUR/TYPE: nền than đêm, cỏ úa ô liu, lửa cam làm điểm nhấn; Be Vietnam Pro
+   LAYOUT: sa bàn bên trái, bảng chỉ huy bên phải; dưới 900px xếp chồng */
+:root{color-scheme:dark;--bg:#14130f;--panel:#1f1d18;--line:#35322a;--ink:#ece6d6;--mute:#a59d88;--fire:#f08a3c;--good:#8fbf5a;--bad:#e0563f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--fire);outline-offset:2px}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:14px max(3vw,14px);border-bottom:1px solid var(--line)}
+.top h1{margin:0;font-size:24px;font-weight:800;line-height:1.05;letter-spacing:.01em}
+.top h1 span{color:var(--fire)}
+.clock{display:flex;align-items:center;gap:10px;flex:1 1 260px}
+.clock b{font-size:17px;white-space:nowrap}
+.bar{flex:1;height:10px;background:#2b2922;border-radius:5px;overflow:hidden;min-width:80px}
+.bar i{display:block;height:100%;width:0;background:var(--good);transition:width .2s linear}
+.bar.night i{background:#5a74c4}
+.spd{display:flex;gap:4px}
+.spd button{min-width:44px;height:36px;border:1px solid var(--line);background:var(--panel);border-radius:6px}
+.spd button[aria-pressed=true]{background:var(--fire);color:#1a1006;border-color:var(--fire);font-weight:700}
+</style>
+<header class="top">
+  <h1>Tiền Đồn <span>Cuối</span></h1>
+  <div class="clock"><b id="dayLbl">Ngày 1 · Ban ngày</b><div class="bar" id="bar"><i id="barFill"></i></div></div>
+  <div class="spd" id="spd">
+    <button data-s="0" title="Tạm dừng (Space)">❚❚</button>
+    <button data-s="1" aria-pressed="true">1x</button>
+    <button data-s="2">2x</button>
+    <button data-s="4">4x</button>
+  </div>
+</header>
+
+<style>
+.game{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;padding:16px max(3vw,14px);max-width:1500px;margin:0 auto}
+.stage{position:relative;align-self:start;border:2px solid #2d2a22;border-radius:8px;overflow:hidden;background:#000;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+#cv{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;cursor:crosshair;touch-action:manipulation}
+.over{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,9,6,.78);padding:20px;text-align:center}
+.over[hidden]{display:none}
+.over .card{max-width:440px}
+.over h2{margin:0 0 8px;font-size:clamp(26px,4vw,40px);line-height:1.05}
+.over p{margin:0 0 16px;color:var(--mute)}
+.big{background:var(--fire);color:#1a1006;border:0;border-radius:8px;padding:12px 26px;font-weight:800;font-size:17px;min-height:44px}
+.hint{margin:8px 2px 0;color:var(--mute);font-size:13px}
+@media(max-width:900px){.game{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="game">
+  <div>
+    <div class="stage">
+      <canvas id="cv"></canvas>
+      <div class="over" id="over">
+        <div class="card">
+          <h2 id="ovT">Tiền Đồn Cuối</h2>
+          <p id="ovP">Ban ngày: phân công người sống sót đi đốn gỗ, đào đá, trồng trọt và xây dựng. Ban đêm: zombie kéo đến từ rìa bản đồ — lính gác phải giữ được căn lều trung tâm.</p>
+          <button class="big" id="ovB">Bắt đầu</button>
+        </div>
+      </div>
+    </div>
+    <p class="hint">Chọn công trình rồi bấm vào ô cỏ trong vùng sáng để xây · Phím 1–4 chọn công trình, X phá dỡ, Esc hủy, Space tạm dừng</p>
+  </div>
+
+<style>
+aside{display:flex;flex-direction:column;gap:14px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.box h3{margin:0 0 8px;font-size:15px;font-weight:700;color:var(--mute)}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.r{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700}
+.r img{width:28px;height:28px;image-rendering:pixelated;background:#2b2922;border-radius:4px}
+.r small{display:block;font-size:12px;font-weight:400;color:var(--mute);line-height:1.2}
+.r.low{color:var(--bad)}
+.role{display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line)}
+.role:first-of-type{border-top:0}
+.dot{width:10px;height:10px;border-radius:2px}
+.role small{display:block;color:var(--mute);font-size:12px;line-height:1.2}
+.ctl{display:flex;align-items:center;gap:6px}
+.ctl button{width:34px;height:34px;border:1px solid var(--line);background:#2a2720;border-radius:6px;font-size:18px;line-height:1}
+.ctl button:disabled{opacity:.35;cursor:default}
+.ctl b{min-width:20px;text-align:center;font-size:16px}
+.blds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bld{display:flex;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:#2a2720;border-radius:6px;padding:7px;min-height:52px}
+.bld img{width:32px;height:32px;image-rendering:pixelated;flex:none}
+.bld span{font-size:13px;line-height:1.25}
+.bld small{display:block;color:var(--mute);font-size:12px}
+.bld[aria-pressed=true]{border-color:var(--fire);box-shadow:inset 0 0 0 1px var(--fire)}
+.bld.cant small{color:var(--bad)}
+#log{list-style:none;margin:0;padding:0;font-size:13px;display:flex;flex-direction:column;gap:3px}
+#log li{color:var(--mute)}
+#log li.bad{color:#f0a08f}#log li.good{color:#b9dc8f}
+</style>
+  <aside>
+    <section class="box"><h3>Tài nguyên</h3><div class="res" id="res"></div></section>
+    <section class="box"><h3>Phân công</h3><div id="roles"></div></section>
+    <section class="box"><h3>Xây dựng</h3><div class="blds" id="blds"></div></section>
+    <section class="box"><h3>Nhật ký</h3><ul id="log"></ul></section>
+  </aside>
+</main>
+
+<script>
+{
+// ================= CẤU HÌNH =================
+const COLS=24, ROWS=16, T=16, CX=12, CY=8, R=6;
+const DAY=50, NIGHT=35;
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+cv.width=COLS*T; cv.height=ROWS*T;
+const dk=document.createElement('canvas'); dk.width=cv.width; dk.height=cv.height; const dctx=dk.getContext('2d');
+
+// ================= PIXEL ART VẼ BẰNG CODE =================
+function mk(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');const p=(x,y,col)=>{g.fillStyle=col;g.fillRect(x,y,1,1)};fn(g,p);return c}
+function rows(rs,pal){return mk(rs[0].length,rs.length,(g,p)=>rs.forEach((r,y)=>[...r].forEach((ch,x)=>{if(pal[ch])p(x,y,pal[ch])})))}
+function flip(c){return mk(c.width,c.height,g=>{g.scale(-1,1);g.drawImage(c,-c.width,0)})}
+function hash(x,y,k=0){let n=(x*374761393+y*668265263+k*1442695041)|0;n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296}
+function disc(p,cx,cy,r,col,ry=r){for(let y=Math.floor(cy-ry);y<=cy+ry;y++)for(let x=Math.floor(cx-r);x<=cx+r;x++){const dx=(x+.5-cx)/r,dy=(y+.5-cy)/ry;if(dx*dx+dy*dy<=1)p(x,y,col)}}
+
+const GRASS=[0,1,2,3].map(v=>mk(16,16,(g,p)=>{g.fillStyle='#4a5a2e';g.fillRect(0,0,16,16);for(let i=0;i<256;i++){const x=i%16,y=i>>4,r=hash(x,y,v+1);if(r<.08)p(x,y,'#5b6d37');else if(r<.14)p(x,y,'#3e4c26');else if(r<.16)p(x,y,'#6e7c42');else if(v===3&&r<.24)p(x,y,'#5a5233')}}));
+const TREE=mk(16,16,(g,p)=>{disc(p,8,14.5,5,'rgba(0,0,0,.28)',1.5);for(let y=10;y<15;y++){p(7,y,'#4a3020');p(8,y,'#5e3d27')}disc(p,8,7,6,'#1f3a22',5.5);disc(p,7.2,6.2,4.6,'#2d5230',4.2);disc(p,6.4,5,2.6,'#3f6b3a',2.2);for(let i=0;i<9;i++)p(3+(hash(i,1)*10|0),2+(hash(i,2)*9|0),'#4d7f45')});
+const ROCK=mk(16,16,(g,p)=>{disc(p,8,13.8,6.5,'rgba(0,0,0,.28)',1.5);disc(p,8,10,6,'#5d5d5a',4.2);disc(p,7.3,9,4.8,'#7a7a74',3.2);disc(p,6.5,8,2.4,'#99978e',1.4);p(10,10,'#4a4a47');p(11,11,'#4a4a47');p(10,12,'#4a4a47')});
+const house=lit=>mk(16,16,g=>{g.fillStyle='rgba(0,0,0,.28)';g.fillRect(2,14,13,2);g.fillStyle='#7c5a3a';g.fillRect(2,7,12,8);g.fillStyle='#6a4b30';for(let y=8;y<15;y+=2)g.fillRect(2,y,12,1);g.fillStyle='#8f6b47';g.fillRect(2,7,1,8);for(let y=1;y<8;y++){g.fillStyle='#6e3326';g.fillRect(7-y,y,2*y+2,1);g.fillStyle='#8b4535';g.fillRect(7-y,y,y+1,1)}g.fillStyle='#2a1c12';g.fillRect(7,10,3,5);g.fillStyle=lit?'#ffd36b':'#2b2620';g.fillRect(4,9,2,2);g.fillRect(11,9,2,2)});
+const HOUSE=house(0), HOUSE_N=house(1);
+const FARM=mk(16,16,(g,p)=>{g.fillStyle='#5a3f26';g.fillRect(1,2,14,13);for(let y=4;y<15;y+=3){g.fillStyle='#4a321e';g.fillRect(1,y+1,14,1);g.fillStyle='#6b4d30';g.fillRect(1,y,14,1);for(let x=2;x<15;x+=3){p(x,y-1,'#8fb052');p(x,y,'#5c8236')}}g.fillStyle='#8a6a45';g.fillRect(0,1,16,1);g.fillRect(0,1,1,15);g.fillRect(15,1,1,15);g.fillRect(0,15,16,1)});
+const WALL=mk(16,16,g=>{g.fillStyle='rgba(0,0,0,.3)';g.fillRect(0,14,16,2);g.fillStyle='#6f6c64';g.fillRect(0,3,16,12);g.fillStyle='#4b4943';for(let y=3;y<15;y+=4){g.fillRect(0,y+3,16,1);const o=((y-3)/4)%2?0:4;for(let x=o;x<16;x+=8)g.fillRect(x,y,1,3)}g.fillStyle='#8d8a80';g.fillRect(0,3,16,1)});
+const TOWER=mk(16,16,(g,p)=>{g.fillStyle='rgba(0,0,0,.3)';g.fillRect(2,14,13,2);g.fillStyle='#4e3520';g.fillRect(3,6,2,9);g.fillRect(11,6,2,9);for(let i=0;i<6;i++){p(5+i,8+i,'#5e4029');p(10-i,8+i,'#5e4029')}g.fillStyle='#7a5636';g.fillRect(1,4,14,3);g.fillStyle='#916a44';g.fillRect(1,4,14,1);g.fillStyle='#5a3c24';for(let x=1;x<15;x+=3)g.fillRect(x,2,2,2)});
+const CORE=mk(16,16,(g,p)=>{g.fillStyle='rgba(0,0,0,.3)';g.fillRect(1,13,14,3);for(let y=2;y<14;y++){const w=Math.round((y-2)*.6)+1;g.fillStyle='#b8a57e';g.fillRect(8-w,y,w,1);g.fillStyle='#9a8762';g.fillRect(8,y,w,1)}g.fillStyle='#3a2a1a';for(let y=8;y<14;y++){const w=Math.round((y-8)*.45);g.fillRect(8-w,y,w*2+1,1)}p(8,0,'#5e4029');p(8,1,'#5e4029');p(9,0,'#c4523a');p(10,0,'#c4523a');p(9,1,'#c4523a')});
+
+const ROLES={
+  idle:{n:'Rảnh rỗi',c:'#b3a88c',d:'Đi lang thang quanh lều'},
+  wood:{n:'Đốn gỗ',c:'#a8642f',d:'+0.3 gỗ/giây, cây cạn sẽ mất'},
+  stone:{n:'Đào đá',c:'#8a93a0',d:'+0.2 đá/giây'},
+  food:{n:'Nông dân',c:'#79a843',d:'Ruộng +0.35/giây · hái lượm +0.1'},
+  guard:{n:'Lính gác',c:'#4b7fc0',d:'Bắn zombie, lên tháp bắn xa hơn'}
+};
+const unitRows=f=>['..hh..','..ss..','.cccc.','s.cc.s','..cc..','..pp..',f?'..pp..':'.p..p.',f?'..pp..':'.p..p.'];
+const UNITS={};
+for(const k in ROLES)UNITS[k]=[0,1].map(f=>rows(unitRows(f),{h:k==='guard'?'#9aa3ab':'#3a2a1e',s:'#d6a77a',c:ROLES[k].c,p:'#3b3a40'}));
+const zr=f=>['..gg..','..gr..','.tttgg','.ttt..','..tt..','..dd..',f?'..dd..':'.d..d.',f?'..dd..':'.d...d'];
+const ZOMB=[0,1].map(f=>rows(zr(f),{g:'#7d9a5a',r:'#e0402c',t:'#4f4a5c',d:'#2f2d33'}));
+const ZOMB_L=ZOMB.map(flip);
+
+const B={
+  house:{n:'Nhà',cost:{wood:15},hp:40,spr:HOUSE,d:'+3 chỗ ở'},
+  farm:{n:'Ruộng',cost:{wood:10,stone:2},hp:25,spr:FARM,d:'2 nông dân'},
+  wall:{n:'Tường',cost:{stone:4},hp:70,spr:WALL,d:'Chặn zombie'},
+  tower:{n:'Tháp canh',cost:{wood:12,stone:6},hp:50,spr:TOWER,d:'2 lính, bắn xa'}
+};
+const BKEYS=Object.keys(B);
+const RES_N={wood:'gỗ',stone:'đá',food:'lương thực'};
+
+// ================= TRẠNG THÁI =================
+let G, sel=null, hover=null, speed=1, running=false, best=0;
+try{best=+localStorage.getItem('tdc-best')||0}catch(e){}
+
+function newGame(){
+  G={day:1,phase:'day',t:0,res:{wood:20,stone:6,food:40},coreHP:100,grid:[],surv:[],zomb:[],shots:[],parts:[],log:[],flow:null,spawnLeft:0,spawnT:0,hunger:0,over:false,kills:0,nid:1};
+  for(let y=0;y<ROWS;y++){const row=[];for(let x=0;x<COLS;x++){
+    const d=Math.max(Math.abs(x-CX),Math.abs(y-CY)), r=Math.random();
+    let k='grass';
+    if(d>1){ if(r<(d<=R?.1:.27))k='tree'; else if(r<(d<=R?.15:.34))k='rock'; }
+    row.push({k,amt:k==='tree'?30:k==='rock'?40:0,hp:0,v:(hash(x,y,7)*4)|0});
+  }G.grid.push(row)}
+  G.grid[CY][CX]={k:'core',hp:100,v:0};
+  const ensure=(k,n)=>{let c=0;for(let y=CY-R;y<=CY+R;y++)for(let x=CX-R;x<=CX+R;x++)if(G.grid[y][x].k===k)c++;
+    while(c<n){const x=CX-R+(Math.random()*(2*R+1)|0),y=CY-R+(Math.random()*(2*R+1)|0);const t=G.grid[y][x];if(t.k==='grass'&&Math.max(Math.abs(x-CX),Math.abs(y-CY))>2){t.k=k;t.amt=k==='tree'?30:40;c++}}};
+  ensure('tree',5);ensure('rock',3);
+  for(let i=0;i<5;i++)addSurv(i<2?'wood':i<3?'stone':i<4?'food':'guard');
+  calcFlow();
+  log('Ngày 1. Hãy xây Ruộng sớm — lương thực chỉ đủ khoảng một ngày rưỡi.');
+  buildUI();
+}
+function addSurv(role='idle'){const a=Math.random()*6.28;G.surv.push({id:G.nid++,x:CX+.5+Math.cos(a)*.9,y:CY+.5+Math.sin(a)*.9+.4,role,hp:10,tgt:null,inside:false,cd:0,work:0,anim:Math.random()})}
+function log(m,cls=''){G.log.unshift({m,cls});G.log.length=Math.min(G.log.length,7);renderLog()}
+const tile=(x,y)=>x>=0&&y>=0&&x<COLS&&y<ROWS?G.grid[y][x]:null;
+const isB=t=>t&&(B[t.k]||t.k==='core');
+const night=()=>G.phase==='night';
+const cap=()=>5+3*count('house');
+function count(k){let c=0;for(const r of G.grid)for(const t of r)if(t.k===k)c++;return c}
+const dist=(a,b,c,d)=>Math.hypot(a-c,b-d);
+
+// ================= ĐƯỜNG ĐI CỦA ZOMBIE (Dijkstra) =================
+// Công trình không chặn hẳn mà có "chi phí" theo máu: zombie đi vòng nếu rẻ hơn, không thì phá tường.
+function calcFlow(){
+  const N=COLS*ROWS, D=new Float32Array(N).fill(1e9), done=new Uint8Array(N);
+  D[CY*COLS+CX]=0;
+  for(let it=0;it<N;it++){
+    let u=-1,m=1e9;for(let i=0;i<N;i++)if(!done[i]&&D[i]<m){m=D[i];u=i}
+    if(u<0)break;done[u]=1;
+    const ux=u%COLS,uy=u/COLS|0,t=G.grid[uy][ux];
+    const enter=t.k==='core'?1:B[t.k]?1+t.hp/6:(t.k==='grass'?1:1.6);
+    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=ux+dx,ny=uy+dy;if(nx<0||ny<0||nx>=COLS||ny>=ROWS)continue;const v=ny*COLS+nx;if(D[u]+enter<D[v])D[v]=D[u]+enter}
+  }
+  G.flow=D;
+}
+
+// ================= MỤC TIÊU CỦA NGƯỜI SỐNG SÓT =================
+function nearest(s,k){let best=null,bd=1e9;
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const t=G.grid[y][x];if(t.k!==k||t.amt<=0)continue;
+    const crowd=G.surv.filter(o=>o.tgt&&o.tgt.tx===x&&o.tgt.ty===y).length;
+    const d=dist(s.x,s.y,x+.5,y+.5)+crowd*3;if(d<bd){bd=d;best={x,y}}}
+  return best}
+function guardPost(s){
+  const guards=G.surv.filter(o=>o.role==='guard'),i=guards.indexOf(s),towers=[];
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(G.grid[y][x].k==='tower')towers.push({x,y});
+  if(i<towers.length*2){const tw=towers[i>>1];return{x:tw.x+.5+(i%2?.18:-.18),y:tw.y+.3,tx:tw.x,ty:tw.y,kind:'tower'}}
+  const rest=guards.length-towers.length*2,j=i-towers.length*2,a=j/Math.max(rest,1)*6.283+.4;
+  return{x:CX+.5+Math.cos(a)*1.35,y:CY+.5+Math.sin(a)*1.35,kind:'post'}}
+function pickTarget(s){
+  if(s.role==='guard')return guardPost(s);
+  if(night())return{x:CX+.5,y:CY+.55,kind:'home'};
+  const side=s.id%2?-.42:.42;
+  if(s.role==='wood'||s.role==='stone'){const n=nearest(s,s.role==='wood'?'tree':'rock');if(n)return{x:n.x+.5+side,y:n.y+.75,tx:n.x,ty:n.y,kind:s.role}}
+  if(s.role==='food'){
+    for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(G.grid[y][x].k==='farm'){
+      const used=G.surv.filter(o=>o!==s&&o.tgt&&o.tgt.kind==='farm'&&o.tgt.tx===x&&o.tgt.ty===y).length;
+      if(used<2)return{x:x+.5+(used?.22:-.22),y:y+.55,tx:x,ty:y,kind:'farm'}}
+    const n=nearest(s,'tree');if(n)return{x:n.x+.5+side,y:n.y+.75,tx:n.x,ty:n.y,kind:'forage'}}
+  const a=Math.random()*6.28,r=1.2+Math.random()*1.6;
+  return{x:CX+.5+Math.cos(a)*r,y:CY+.5+Math.sin(a)*r,kind:'wander',ttl:3+Math.random()*3}}
+const retarget=()=>G.surv.forEach(s=>s.tgt=null);
+
+// ================= CẬP NHẬT =================
+function step(dt){
+  G.t+=dt;
+  // lương thực tiêu hao liên tục
+  G.res.food-=G.surv.length*.06*dt;
+  if(G.res.food<=0){G.res.food=0;G.hunger+=dt;if(G.hunger>12&&G.surv.length){G.hunger=0;const v=G.surv.find(s=>s.role==='idle')||G.surv[0];kill(v,'chết đói')}}else G.hunger=0;
+
+  if(!night()&&G.t>=DAY)startNight();
+  else if(night()&&G.t>=NIGHT)startDay();
+
+  // sinh zombie rải rác đầu đêm
+  if(night()&&G.spawnLeft>0){G.spawnT-=dt;if(G.spawnT<=0){spawnZombie();G.spawnLeft--;G.spawnT=14/Math.max(G.wave,1)+Math.random()*.6}}
+
+  for(const s of G.surv)updSurv(s,dt);
+  for(const z of G.zomb)updZomb(z,dt);
+  // tách zombie khỏi chồng lên nhau
+  for(let i=0;i<G.zomb.length;i++)for(let j=i+1;j<G.zomb.length;j++){const a=G.zomb[i],b=G.zomb[j],d=dist(a.x,a.y,b.x,b.y);if(d<.32&&d>0){const p=(.32-d)/2,ux=(a.x-b.x)/d,uy=(a.y-b.y)/d;a.x+=ux*p;a.y+=uy*p;b.x-=ux*p;b.y-=uy*p}}
+  G.zomb=G.zomb.filter(z=>z.hp>0);
+  G.shots=G.shots.filter(s=>(s.life-=dt)>0);
+  G.parts=G.parts.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=40*dt;return(p.life-=dt)>0});
+  // sửa chữa ban ngày
+  if(!night())for(const r of G.grid)for(const t of r)if(B[t.k]&&t.hp<B[t.k].hp)t.hp=Math.min(B[t.k].hp,t.hp+2*dt);
+
+  if(!G.over&&(G.surv.length===0||G.coreHP<=0))gameOver();
+}
+function updSurv(s,dt){
+  s.anim+=dt;
+  if(!s.tgt||(s.tgt.ttl!==undefined&&(s.tgt.ttl-=dt)<0))s.tgt=pickTarget(s);
+  const t=s.tgt;
+  if(t.tx!==undefined&&t.kind!=='tower'){const tl=tile(t.tx,t.ty);const ok=(t.kind==='wood'&&tl.k==='tree'&&tl.amt>0)||(t.kind==='stone'&&tl.k==='rock'&&tl.amt>0)||(t.kind==='farm'&&tl.k==='farm')||(t.kind==='forage'&&tl.k==='tree');if(!ok){s.tgt=null;return}}
+  if(t.kind==='tower'&&tile(t.tx,t.ty).k!=='tower'){s.tgt=null;return}
+  const d=dist(s.x,s.y,t.x,t.y),sp=2.2*dt;
+  s.working=false;
+  if(d>.06){s.x+=(t.x-s.x)/d*Math.min(sp,d);s.y+=(t.y-s.y)/d*Math.min(sp,d);s.inside=false;s.onTower=false;return}
+  s.onTower=t.kind==='tower';
+  if(t.kind==='home'){s.inside=true;return}
+  if(s.hp<10)s.hp=Math.min(10,s.hp+.3*dt);
+  const tl=t.tx!==undefined?tile(t.tx,t.ty):null;
+  if(t.kind==='wood'){const g=Math.min(.3*dt,tl.amt);tl.amt-=g;G.res.wood+=g;s.working=true;chip(s,'#8a5a30');if(tl.amt<=0){tl.k='grass';calcFlow();retarget()}}
+  else if(t.kind==='stone'){const g=Math.min(.2*dt,tl.amt);tl.amt-=g;G.res.stone+=g;s.working=true;chip(s,'#aaa79d');if(tl.amt<=0){tl.k='grass';calcFlow();retarget()}}
+  else if(t.kind==='farm'){G.res.food+=.35*dt;s.working=true}
+  else if(t.kind==='forage'){G.res.food+=.1*dt;s.working=true}
+  else if(s.role==='guard'){
+    s.cd-=dt;if(s.cd>0)return;
+    const range=s.onTower?5:3;let tg=null,bd=range;
+    for(const z of G.zomb){const dd=dist(s.x,s.y,z.x,z.y);if(dd<bd){bd=dd;tg=z}}
+    if(tg){tg.hp-=s.onTower?4:3;s.cd=.9;G.shots.push({x1:s.x,y1:s.y-.3,x2:tg.x,y2:tg.y-.25,life:.1});if(tg.hp<=0){G.kills++;splat(tg.x,tg.y,'#6b8a4a')}}
+  }
+}
+function chip(s,c){if(Math.random()<.04)G.parts.push({x:(s.x+(s.tgt.x<s.tgt.tx+.5?.25:-.25))*T,y:(s.y-.3)*T,vx:(Math.random()-.5)*20,vy:-18,life:.45,c})}
+function splat(x,y,c){for(let i=0;i<7;i++)G.parts.push({x:x*T,y:(y-.2)*T,vx:(Math.random()-.5)*50,vy:-Math.random()*40,life:.5,c})}
+function kill(s,why){G.surv=G.surv.filter(o=>o!==s);splat(s.x,s.y,'#b03a2e');log(`Một ${ROLES[s.role].n.toLowerCase()} đã ${why}.`,'bad');retarget();buildRoles()}
+
+function spawnZombie(){
+  const e=Math.random()*4|0;let x,y;
+  if(e<2){x=Math.random()*COLS;y=e?ROWS-.5:.5}else{y=Math.random()*ROWS;x=e===2?.5:COLS-.5}
+  const hp=5+G.day*2.5;
+  G.zomb.push({x,y,hp,max:hp,sp:.75+Math.random()*.25+G.day*.02,ox:(Math.random()-.5)*.4,oy:(Math.random()-.5)*.4,anim:Math.random(),face:1})}
+function updZomb(z,dt){
+  z.anim+=dt;
+  // cắn người ở ngoài
+  const v=G.surv.find(s=>!s.inside&&!s.onTower&&dist(s.x,s.y,z.x,z.y)<.45);
+  if(v){v.hp-=4*dt;z.atk=true;if(v.hp<=0)kill(v,'bị zombie cắn chết');return}
+  z.atk=false;
+  if(dist(z.x,z.y,CX+.5,CY+.5)<1.1){
+    G.coreHP-=2*dt;z.atk=true;
+    if(Math.random()<.04*dt){const ins=G.surv.filter(s=>s.inside);if(ins.length)kill(ins[Math.random()*ins.length|0],'bị kéo ra khỏi lều')}
+    return}
+  const tx=Math.floor(z.x),ty=Math.floor(z.y);
+  let bx=-1,by=-1,bd=G.flow[ty*COLS+tx];
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=tx+dx,ny=ty+dy;if(nx<0||ny<0||nx>=COLS||ny>=ROWS)continue;const d=G.flow[ny*COLS+nx];if(d<bd){bd=d;bx=nx;by=ny}}
+  let gx=CX+.5,gy=CY+.5;
+  if(bx>=0){const t=G.grid[by][bx];
+    if(B[t.k]&&dist(z.x,z.y,bx+.5,by+.5)<1.2){t.hp-=5*dt;z.atk=true;if(t.hp<=0){log(`Zombie đã phá hủy ${B[t.k].n.toLowerCase()}!`,'bad');splat(bx+.5,by+.5,'#7a5a3a');t.k='grass';calcFlow();retarget();buildRoles()}return}
+    gx=bx+.5+z.ox;gy=by+.5+z.oy}
+  const d=dist(z.x,z.y,gx,gy)||1;z.face=gx<z.x?-1:1;
+  z.x+=(gx-z.x)/d*Math.min(z.sp*dt,d);z.y+=(gy-z.y)/d*Math.min(z.sp*dt,d)}
+
+function startNight(){
+  G.phase='night';G.t=0;G.wave=2+Math.floor(G.day*1.3+G.day*G.day*.06);G.spawnLeft=G.wave;G.spawnT=1.5;
+  log(`Màn đêm buông xuống — ${G.wave} zombie đang kéo đến!`,'bad');retarget()}
+function startDay(){
+  G.phase='day';G.t=0;G.day++;
+  for(const z of G.zomb)splat(z.x,z.y,'#e0803a');
+  if(G.zomb.length)log(`Bình minh thiêu rụi ${G.zomb.length} zombie còn sót lại.`);
+  G.zomb=[];G.coreHP=Math.min(100,G.coreHP+20);
+  for(const s of G.surv){s.hp=10;s.inside=false}
+  const free=cap()-G.surv.length;
+  if(free>0&&G.res.food>=G.surv.length*4){const n=Math.min(free,1+(Math.random()<.45?1:0));for(let i=0;i<n;i++)addSurv();log(`Ngày ${G.day}. ${n} người sống sót tìm đến tiền đồn.`,'good')}
+  else log(`Ngày ${G.day}. ${free<=0?'Không còn chỗ ở — hãy xây thêm Nhà.':'Không ai đến vì thiếu lương thực.'}`);
+  retarget();buildRoles()}
+function gameOver(){
+  G.over=true;running=false;
+  const score=G.day-1;if(score>best){best=score;try{localStorage.setItem('tdc-best',best)}catch(e){}}
+  showOver('Tiền đồn đã thất thủ',`Bạn trụ được ${score} đêm và hạ ${G.kills} zombie. Kỷ lục: ${best} đêm.`,'Chơi lại')}
+
+// ================= VẼ =================
+function draw(){
+  const L=night()?Math.min(1,(NIGHT-G.t)/5):Math.max(0,(G.t-(DAY-6))/6);
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)ctx.drawImage(GRASS[G.grid[y][x].v],x*T,y*T);
+  if(sel){ctx.fillStyle='rgba(255,230,170,.09)';ctx.fillRect((CX-R)*T,(CY-R)*T,(2*R+1)*T,(2*R+1)*T);ctx.strokeStyle='rgba(255,220,150,.35)';ctx.strokeRect((CX-R)*T+.5,(CY-R)*T+.5,(2*R+1)*T-1,(2*R+1)*T-1)}
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const t=G.grid[y][x];let s=null;
+    if(t.k==='tree')s=TREE;else if(t.k==='rock')s=ROCK;else if(t.k==='core')s=CORE;else if(t.k==='house')s=L>.4?HOUSE_N:HOUSE;else if(B[t.k])s=B[t.k].spr;
+    if(s)ctx.drawImage(s,x*T,y*T);
+    if(B[t.k]&&t.hp<B[t.k].hp)hpBar(x*T+2,y*T+1,12,t.hp/B[t.k].hp)}
+  // lửa trại
+  const fx=CX*T+12,fy=CY*T+11,ft=performance.now()/120|0;
+  ctx.fillStyle='#4a3020';ctx.fillRect(fx-1,fy+3,5,1);
+  for(let i=0;i<6;i++){const h=hash(i,ft);ctx.fillStyle=i<2?'#ffe08a':i<4?'#f08a3c':'#c4402a';ctx.fillRect(fx+(i%3),fy+3-(1+h*3|0)+(i<2?0:0),1,1+(h*2|0))}
+  if(G.coreHP<100)hpBar(CX*T+2,CY*T-2,12,G.coreHP/100,'#f08a3c');
+  // nhân vật sắp xếp theo y
+  const ents=[...G.surv.filter(s=>!s.inside).map(s=>({y:s.y,s})),...G.zomb.map(z=>({y:z.y,z}))].sort((a,b)=>a.y-b.y);
+  for(const e of ents){
+    if(e.s){const s=e.s,f=(s.working?(s.anim*4|0):(s.anim*6|0))%2;const bob=s.working&&f?1:0;
+      ctx.drawImage(UNITS[s.role][s.working?0:f],Math.round(s.x*T-3),Math.round(s.y*T-8)+bob);
+      if(s.hp<10)hpBar(Math.round(s.x*T-3),Math.round(s.y*T-10),6,s.hp/10,'#8fbf5a')}
+    else{const z=e.z,f=(z.anim*(z.atk?8:4)|0)%2;ctx.drawImage((z.face<0?ZOMB_L:ZOMB)[f],Math.round(z.x*T-3),Math.round(z.y*T-8));
+      if(z.hp<z.max)hpBar(Math.round(z.x*T-3),Math.round(z.y*T-10),6,z.hp/z.max,'#e0563f')}}
+  ctx.strokeStyle='#ffe08a';ctx.lineWidth=1;
+  for(const s of G.shots){ctx.beginPath();ctx.moveTo(s.x1*T,s.y1*T);ctx.lineTo(s.x2*T,s.y2*T);ctx.stroke()}
+  for(const p of G.parts){ctx.fillStyle=p.c;ctx.fillRect(p.x|0,p.y|0,1,1)}
+  // bóng đêm + ánh sáng
+  if(L>0){
+    dctx.globalCompositeOperation='source-over';dctx.clearRect(0,0,dk.width,dk.height);
+    dctx.fillStyle=`rgba(8,12,32,${.66*L})`;dctx.fillRect(0,0,dk.width,dk.height);
+    dctx.globalCompositeOperation='destination-out';
+    const light=(x,y,r)=>{const g=dctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(0,0,0,.95)');g.addColorStop(1,'rgba(0,0,0,0)');dctx.fillStyle=g;dctx.fillRect(x-r,y-r,r*2,r*2)};
+    light(fx+1,fy+2,46+Math.sin(performance.now()/90)*2);
+    for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const k=G.grid[y][x].k;if(k==='tower')light(x*T+8,y*T+5,30);else if(k==='house')light(x*T+8,y*T+10,13)}
+    ctx.drawImage(dk,0,0);
+    ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(240,138,60,${.07*L})`;ctx.beginPath();ctx.arc(fx+1,fy+2,26,0,7);ctx.fill();ctx.globalCompositeOperation='source-over'}
+  // bóng mờ khi đặt công trình
+  if(sel&&hover){const ok=canBuild(hover.x,hover.y,sel);ctx.globalAlpha=.6;
+    if(sel!=='demolish')ctx.drawImage(B[sel].spr,hover.x*T,hover.y*T);
+    ctx.globalAlpha=1;ctx.strokeStyle=ok?'#8fbf5a':'#e0563f';ctx.strokeRect(hover.x*T+.5,hover.y*T+.5,T-1,T-1)}
+}
+function hpBar(x,y,w,f,c='#d9c27a'){ctx.fillStyle='#1a1712';ctx.fillRect(x,y,w,2);ctx.fillStyle=c;ctx.fillRect(x,y,Math.max(1,Math.round(w*f)),2)}
+
+// ================= XÂY DỰNG =================
+const afford=k=>Object.entries(B[k].cost).every(([r,v])=>G.res[r]>=v);
+function canBuild(x,y,k){const t=tile(x,y);if(!t)return false;
+  if(k==='demolish')return !!B[t.k];
+  if(Math.max(Math.abs(x-CX),Math.abs(y-CY))>R||t.k!=='grass'||!afford(k))return false;
+  return !G.zomb.some(z=>Math.floor(z.x)===x&&Math.floor(z.y)===y)}
+function place(x,y){
+  if(!sel||!canBuild(x,y,sel))return;
+  const t=G.grid[y][x];
+  if(sel==='demolish'){for(const[r,v]of Object.entries(B[t.k].cost))G.res[r]+=Math.floor(v/2);log(`Đã phá dỡ ${B[t.k].n.toLowerCase()}, hoàn lại một nửa vật liệu.`);t.k='grass'}
+  else{for(const[r,v]of Object.entries(B[sel].cost))G.res[r]-=v;t.k=sel;t.hp=B[sel].hp}
+  calcFlow();retarget();buildRoles()}
+function tileAt(e){const r=cv.getBoundingClientRect();return{x:Math.floor((e.clientX-r.left)/r.width*COLS),y:Math.floor((e.clientY-r.top)/r.height*ROWS)}}
+cv.addEventListener('mousemove',e=>hover=tileAt(e));
+cv.addEventListener('mouseleave',()=>hover=null);
+cv.addEventListener('click',e=>{const p=tileAt(e);hover=p;place(p.x,p.y)});
+cv.addEventListener('contextmenu',e=>{e.preventDefault();setSel(null)});
+
+// ================= GIAO DIỆN =================
+const $=id=>document.getElementById(id);
+const icon=c=>c.toDataURL();
+const ICONS={wood:icon(TREE),stone:icon(ROCK),food:icon(FARM),pop:icon(mk(16,16,g=>g.drawImage(UNITS.idle[0],5,4)))};
+function buildUI(){
+  $('res').innerHTML=[['wood','Gỗ'],['stone','Đá'],['food','Lương thực'],['pop','Dân số']].map(([k,n])=>`<div class="r" id="r-${k}"><img src="${ICONS[k]}" alt=""><div><span id="v-${k}">0</span><small>${n}</small></div></div>`).join('');
+  $('blds').innerHTML=BKEYS.map((k,i)=>`<button class="bld" data-b="${k}" aria-pressed="false" title="Phím ${i+1}"><img src="${icon(B[k].spr)}" alt=""><span>${B[k].n}<small>${Object.entries(B[k].cost).map(([r,v])=>v+' '+RES_N[r]).join(', ')}</small><small>${B[k].d}</small></span></button>`).join('')+
+    `<button class="bld" data-b="demolish" aria-pressed="false" title="Phím X"><img src="${icon(mk(16,16,g=>{g.fillStyle='#e0563f';for(let i=3;i<13;i++){g.fillRect(i,i,2,2);g.fillRect(15-i,i,2,2)}}))}" alt=""><span>Phá dỡ<small>Hoàn 50%</small></span></button>`;
+  buildRoles()}
+function buildRoles(){
+  if(!G)return;
+  const farms=count('farm');
+  $('roles').innerHTML=Object.entries(ROLES).map(([k,r])=>{const n=G.surv.filter(s=>s.role===k).length;
+    const extra=k==='food'?` · ruộng: ${farms*2} chỗ`:k==='guard'?` · tháp: ${count('tower')*2} chỗ`:'';
+    return `<div class="role"><span class="dot" style="background:${r.c}"></span><div>${r.n}<small>${r.d}${extra}</small></div><div class="ctl">${k==='idle'?'':`<button data-r="${k}" data-d="-1" aria-label="Bớt ${r.n}" ${n?'':'disabled'}>−</button>`}<b>${n}</b>${k==='idle'?'':`<button data-r="${k}" data-d="1" aria-label="Thêm ${r.n}" ${G.surv.some(s=>s.role==='idle')?'':'disabled'}>+</button>`}</div></div>`}).join('')}
+$('roles').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;const k=b.dataset.r,d=+b.dataset.d;
+  const s=d>0?G.surv.find(o=>o.role==='idle'):[...G.surv].reverse().find(o=>o.role===k);
+  if(s){s.role=d>0?k:'idle';retarget();buildRoles()}});
+$('blds').addEventListener('click',e=>{const b=e.target.closest('button[data-b]');if(b)setSel(sel===b.dataset.b?null:b.dataset.b)});
+function setSel(k){sel=k;document.querySelectorAll('.bld').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===k))}
+function renderLog(){$('log').innerHTML=G.log.map(l=>`<li class="${l.cls}">${l.m}</li>`).join('')}
+let uiT=0;
+function updUI(){
+  for(const k of['wood','stone','food'])$('v-'+k).textContent=Math.floor(G.res[k]);
+  $('v-pop').textContent=`${G.surv.length}/${cap()}`;
+  $('r-food').classList.toggle('low',G.res.food<G.surv.length*3);
+  const n=night(),len=n?NIGHT:DAY;
+  $('dayLbl').textContent=`Ngày ${G.day} · ${n?'Ban đêm':'Ban ngày'}${n&&G.zomb.length?` · ${G.zomb.length+G.spawnLeft} zombie`:''}`;
+  $('bar').classList.toggle('night',n);$('barFill').style.width=(G.t/len*100)+'%';
+  document.querySelectorAll('.bld[data-b]').forEach(b=>{if(B[b.dataset.b])b.classList.toggle('cant',!afford(b.dataset.b))})}
+function setSpeed(s){speed=s;document.querySelectorAll('#spd button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===s))}
+$('spd').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&running)setSpeed(+b.dataset.s)});
+function showOver(t,p,b){$('ovT').textContent=t;$('ovP').textContent=p;$('ovB').textContent=b;$('over').hidden=false}
+$('ovB').addEventListener('click',()=>{if(!G||G.over)newGame();$('over').hidden=true;running=true;setSpeed(1)});
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space'){e.preventDefault();if(running)setSpeed(speed?0:1)}
+  else if(e.key==='Escape')setSel(null);
+  else if(e.key>='1'&&e.key<='4')setSel(BKEYS[+e.key-1]);
+  else if(e.key==='x'||e.key==='X')setSel('demolish')});
+
+// ================= VÒNG LẶP =================
+let last=performance.now();
+function loop(now){
+  const real=Math.min(.1,(now-last)/1000);last=now;
+  if(running&&speed>0){let dt=real*speed;while(dt>0){const s=Math.min(dt,.05);step(s);dt-=s;if(G.over)break}}
+  draw();
+  if((uiT-=real)<=0){uiT=.1;updUI()}
+  requestAnimationFrame(loop)}
+newGame();
+requestAnimationFrame(loop);
+window.__tdc={get G(){return G},step,place,setSel};
+}
+</script>
+</body>
+</html>
